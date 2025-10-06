@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure AI Translator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom fade-in for output */
+        .fade-in {
+            animation: fadeIn 0.7s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px);}
+            to { opacity: 1; transform: none;}
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-tr from-blue-50 via-white to-teal-50 min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-white shadow-md px-6 py-4 flex items-center justify-between">
+        <span class="text-2xl font-bold text-blue-700 tracking-wide">Secure AI Translator</span>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="flex-1 flex flex-col items-center px-2">
+        <div class="w-full max-w-2xl mt-8 space-y-6">
+
+            <!-- Authentication Card -->
+            <div class="bg-white rounded-xl shadow-lg p-6 flex flex-col space-y-2">
+                <h2 class="text-lg font-semibold text-orange-600 mb-1">Authentication</h2>
+                <p class="text-sm text-gray-600 mb-2">Your API is secured. For this demo, use <span class="font-mono bg-orange-100 px-2 py-1 rounded">MOCKED_TOKEN_12345</span> to bypass security.</p>
+                <label for="authToken" class="font-medium text-gray-700">Authorization Token (Bearer Header)</label>
+                <input type="text" id="authToken" value="MOCKED_TOKEN_12345" placeholder="Enter a valid Firebase ID Token or the MOCK token"
+                    class="mt-1 rounded-lg border border-gray-300 px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-blue-300 transition" />
+            </div>
+
+            <!-- Input Card -->
+            <div class="bg-white rounded-xl shadow-lg p-6 space-y-4">
+                <h2 class="text-lg font-semibold text-blue-600 mb-2">Input</h2>
+                <div>
+                    <label for="inputMethod" class="block font-medium text-gray-700 mb-1">Select Input Method:</label>
+                    <select id="inputMethod" onchange="toggleInput()"
+                        class="rounded-lg border border-gray-300 px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-300 transition">
+                        <option value="text">Raw Text Input</option>
+                        <option value="file">DOCX File Upload</option>
+                    </select>
+                </div>
+                <div id="textInputGroup">
+                    <label for="sourceText" class="block font-medium text-gray-700 mb-1">Source Text (English)</label>
+                    <textarea id="sourceText" rows="6"
+                        class="rounded-lg border border-gray-300 px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-300 transition">The plaintiff shall furnish an Affidavit of Title, ensuring that the conveyance is free from all encumbrances. This action is paramount to establishing clear jurisdiction over the real property asset.</textarea>
+                </div>
+                <div id="fileInputGroup" style="display: none;">
+                    <label for="sourceFile" class="block font-medium text-gray-700 mb-1">Upload .docx File</label>
+                    <input type="file" id="sourceFile" accept=".docx"
+                        class="rounded-lg border border-gray-300 px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-300 transition" />
+                    <p class="text-gray-400 text-xs mt-1">(Note: You'll need a simple .docx file with text to test this.)</p>
+                </div>
+                <div>
+                    <label for="targetLang" class="block font-medium text-gray-700 mb-1">Target Language:</label>
+                    <select id="targetLang"
+                        class="rounded-lg border border-gray-300 px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-300 transition">
+                        <option value="Tamil">Tamil</option>
+                        <option value="English">English (for structural test)</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-2 mt-2">
+                    <input type="checkbox" id="requestSummary" class="rounded text-blue-600 focus:ring-blue-500" />
+                    <label for="requestSummary" class="font-medium text-gray-700 select-none">Request Summary</label>
+                </div>
+                <button onclick="sendTranslation()"
+                    class="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 font-semibold shadow transition duration-150">
+                    Translate & Analyze
+                </button>
+                <!-- Spinner -->
+                <div id="spinner" class="flex justify-center items-center mt-4" style="display:none;">
+                    <svg class="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                    </svg>
+                </div>
+                <div id="status" class="status-bar mt-2 text-center text-sm" style="display: none;"></div>
+            </div>
+
+            <!-- Output Card -->
+            <div class="bg-white rounded-xl shadow-lg p-6 space-y-4">
+                <h2 class="text-lg font-semibold text-teal-600 mb-2">Output</h2>
+                <div id="output" class="space-y-4">
+                    <div id="translatedText" class="fade-in"></div>
+                    <div id="summary" class="fade-in"></div>
+                    <div id="terms" class="fade-in"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Tooltip for domain terms -->
+    <div id="termTooltip" class="fixed z-50 bg-white border border-blue-300 rounded-lg shadow-lg px-4 py-3 text-sm text-gray-700" style="display:none; min-width:220px; max-width:320px;"></div>
+
+    <!-- Footer -->
+    <footer class="bg-white text-center py-4 mt-8 shadow-inner text-gray-400 text-sm">
+        Powered by Gemini
+    </footer>
+
+    <!-- Keep all JS logic unchanged except spinner integration -->
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:8000/api/translate/';
+
+        function setStatus(message, isError = false) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.style.display = 'block';
+            statusDiv.className = isError
+                ? 'status-bar bg-red-100 text-red-700 rounded-lg px-3 py-2'
+                : 'status-bar bg-green-100 text-green-700 rounded-lg px-3 py-2';
+        }
+
+        function toggleInput() {
+            const method = document.getElementById('inputMethod').value;
+            document.getElementById('textInputGroup').style.display = (method === 'text' ? 'block' : 'none');
+            document.getElementById('fileInputGroup').style.display = (method === 'file' ? 'block' : 'none');
+        }
+
+        function generateTermTooltip(termData, event) {
+            const tooltip = document.getElementById('termTooltip');
+            tooltip.innerHTML = `
+                <div class="font-semibold text-blue-700 mb-1">${termData.term}</div>
+                <div><span class="font-medium text-gray-600">Translation:</span> <span class="text-teal-700">${termData.translation}</span></div>
+                <div class="mt-1"><span class="font-medium text-gray-600">Definition:</span> ${termData.definition}</div>
+            `;
+            tooltip.style.left = (event.clientX + 10) + 'px';
+            tooltip.style.top = (event.clientY + 10) + 'px';
+            tooltip.style.display = 'block';
+        }
+
+        function hideTermTooltip() {
+            document.getElementById('termTooltip').style.display = 'none';
+        }
+
+        function renderOutput(data) {
+            window.domainTerms = data.domain_terms;
+            let htmlText = data.translated_text;
+            htmlText = htmlText.replace(/<TERM>(.*?)<\/TERM>/g, (match, translatedTerm) => {
+                const termIndex = window.domainTerms.findIndex(t => t.translation === translatedTerm);
+                if (termIndex !== -1) {
+                    return `<span class="term text-blue-700 font-semibold underline cursor-pointer" data-term-index="${termIndex}" onmouseover="showTerm(this, event)" onmouseout="hideTermTooltip()">${translatedTerm}</span>`;
+                }
+                return translatedTerm;
+            });
+            document.getElementById('translatedText').innerHTML = `
+                <h3 class="text-base font-semibold text-blue-600 mb-1">Translated Text</h3>
+                <p class="fade-in">${htmlText}</p>
+            `;
+            document.getElementById('summary').innerHTML = `
+                <h3 class="text-base font-semibold text-teal-600 mb-1">Summary</h3>
+                <p class="fade-in">${data.summary || 'No summary requested or provided.'}</p>
+            `;
+            const termListHtml = data.domain_terms.map(t =>
+                `<li class="mb-1"><span class="font-semibold text-blue-700">${t.term}</span> <span class="text-teal-700">(${t.translation})</span>: <span class="text-gray-700">${t.definition}</span></li>`
+            ).join('');
+            document.getElementById('terms').innerHTML = `
+                <h3 class="text-base font-semibold text-blue-600 mb-1">All Extracted Terms</h3>
+                <ul>${termListHtml || '<li>No domain-specific terms found.</li>'}</ul>
+            `;
+            // Fade-in effect
+            document.getElementById('translatedText').classList.add('fade-in');
+            document.getElementById('summary').classList.add('fade-in');
+            document.getElementById('terms').classList.add('fade-in');
+        }
+
+        function showTerm(element, event) {
+            const index = element.getAttribute('data-term-index');
+            const termData = window.domainTerms[index];
+            generateTermTooltip(termData, event);
+        }
+
+        async function sendTranslation() {
+            hideTermTooltip();
+            setStatus("Processing request...", false);
+            document.getElementById('spinner').style.display = 'flex';
+
+            const method = document.getElementById('inputMethod').value;
+            const targetLang = document.getElementById('targetLang').value;
+            const requestSummary = document.getElementById('requestSummary').checked;
+            const authToken = document.getElementById('authToken').value.trim();
+
+            let endpoint = '';
+            let headers = {
+                'Authorization': `Bearer ${authToken}`
+            };
+            let body;
+
+            if (!authToken) {
+                setStatus("Error: Please provide an Authorization Token.", true);
+                document.getElementById('spinner').style.display = 'none';
+                return;
+            }
+
+            if (method === 'text') {
+                endpoint = 'text';
+                headers['Content-Type'] = 'application/json';
+                body = JSON.stringify({
+                    source_text: document.getElementById('sourceText').value,
+                    target_lang: targetLang,
+                    request_summary: requestSummary
+                });
+            } else {
+                endpoint = 'file';
+                const fileInput = document.getElementById('sourceFile');
+                const file = fileInput.files[0];
+                if (!file) {
+                    setStatus("Error: Please select a file.", true);
+                    document.getElementById('spinner').style.display = 'none';
+                    return;
+                }
+                body = new FormData();
+                body.append('file', file);
+                body.append('target_lang', targetLang);
+                body.append('request_summary', requestSummary);
+                delete headers['Content-Type'];
+            }
+
+            try {
+                const response = await fetch(API_BASE_URL + endpoint, {
+                    method: 'POST',
+                    headers: headers,
+                    body: body
+                });
+
+                document.getElementById('spinner').style.display = 'none';
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    setStatus(`API Error (${response.status}): ${errorData.detail || 'Unknown error'}`, true);
+                    return;
+                }
+
+                const data = await response.json();
+                renderOutput(data);
+                setStatus("Translation and Analysis Complete!", false);
+
+            } catch (error) {
+                document.getElementById('spinner').style.display = 'none';
+                setStatus(`Network Error: Ensure the Python server is running at ${API_BASE_URL}. (${error.message})`, true);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', toggleInput);
+    </script>
+</body>
+</html>
